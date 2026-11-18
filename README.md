@@ -21,7 +21,7 @@
 
 > **Personal project · First production deployment · Built from scratch as an autodidact using AI as a development tool.**
 >
-> Started in February 2025. Fully operational in production.
+> Started in February 2026 (first commit 2026-02-04). Deployed to production.
 
 </div>
 
@@ -423,7 +423,8 @@ Full step-by-step guide: [`docs/DEPLOY.md`](docs/DEPLOY.md)
 | PDF generation (reports & certificates) | ✅ Complete |
 | PWA — installable on iOS & Android | ✅ Complete |
 | Deployment — Render + Vercel + Supabase | ✅ Live |
-| Automated tests | ⚠️ Pending |
+| Automated tests | ❌ None in this repository |
+| CI pipeline | ❌ None (no `.github/workflows`); deploy is configured through `render.yaml` and Vercel |
 
 ---
 
