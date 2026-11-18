@@ -48,3 +48,6 @@ Thumbs.db
 # ── Logs ─────────────────────────────────────────────────────
 *.log
 logs/
+
+# Credenciales generadas por populate.py (no versionar)
+scripts_db/credenciales_*.txt
