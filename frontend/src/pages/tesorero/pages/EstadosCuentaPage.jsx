@@ -4,6 +4,7 @@ import SelectModal from '../components/SelectModal';
 import api from '../../../services/api';
 import { generarEstadoCuentaPDF } from '../components/pdfUtils';
 
+import { motion } from 'framer-motion';
 const EstadosCuentaPage = () => {
   const [loading, setLoading] = useState(true);
   const [estudiantes, setEstudiantes] = useState([]);

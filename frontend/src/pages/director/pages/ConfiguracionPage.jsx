@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Settings, Save, Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { academicoService } from '../../../services/academicoService';
 
+import { motion } from 'framer-motion';
 // Definición de los campos configurables con metadata
 const CAMPOS = [
   { clave: 'reglas_asistencia_minima',   label: 'Asistencia mínima requerida', sub: '% mínimo de clases asistidas para aprobar', tipo: 'number', min: 0, max: 100, sufijo: '%' },

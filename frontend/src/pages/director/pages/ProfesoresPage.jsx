@@ -10,6 +10,7 @@ import ModalForm from '../components/ModalForm';
 import NotifModal from '../components/NotifModal';
 import { academicoService } from '../../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const ProfesorRow = ({ profesor, onClick, onRendimiento }) => {
   const nombre   = profesor.nombre || profesor.nombre_completo || '—';
   const secciones = profesor.secciones_activas ?? profesor.secciones_count ?? 0;

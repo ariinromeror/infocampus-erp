@@ -7,6 +7,7 @@ import {
 } from 'recharts';
 import { academicoService } from '../../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const COLORS_APR = '#22c55e';
 const COLORS_REP = '#f43f5e';
 

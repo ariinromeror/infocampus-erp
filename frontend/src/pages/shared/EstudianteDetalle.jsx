@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { academicoService } from '../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const EstudianteDetalle = () => {
   const { id } = useParams();
   const navigate = useNavigate();

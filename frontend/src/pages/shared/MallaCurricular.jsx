@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { academicoService } from '../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const MallaCurricular = () => {
   const navigate = useNavigate();
   const [loading, setLoading] = useState(true);

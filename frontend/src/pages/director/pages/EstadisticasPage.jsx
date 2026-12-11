@@ -6,6 +6,7 @@ import {
 } from 'recharts';
 import { academicoService } from '../../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#f43f5e', '#8b5cf6', '#06b6d4', '#10b981'];
 
 const Skeleton = () => (

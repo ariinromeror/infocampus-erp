@@ -7,6 +7,7 @@ import EmptyState from '../../../components/shared/EmptyState';
 import { SkeletonTable } from '../../../components/shared/Loader';
 import api from '../../../services/api';
 
+import { motion } from 'framer-motion';
 const LIMIT = 15;
 
 const ESTADOS = [

@@ -3,6 +3,7 @@ import { FileText, Download, Calendar, DollarSign, Users, AlertTriangle } from '
 import api from '../../../services/api';
 import { generarReporteMoraPDF, generarReporteIngresosPDF } from '../components/pdfUtils';
 
+import { motion } from 'framer-motion';
 const ReportesPage = () => {
   const [loading, setLoading] = useState(false);
   const [kpis, setKpis] = useState(null);

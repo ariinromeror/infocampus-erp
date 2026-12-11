@@ -12,6 +12,7 @@ import StatCard from '../../components/shared/StatCard';
 import { SkeletonGrid } from '../../components/shared/Loader';
 import { motionVariants, UI } from '../../constants/uiTokens';
 
+import { motion } from 'framer-motion';
 const Dashboard = () => {
   const { user } = useAuth();
   const navigate = useNavigate();

@@ -3,6 +3,7 @@ import { Calendar, Plus, X, Loader2, BarChart3, AlertTriangle } from 'lucide-rea
 import usePeriodos from '../hooks/usePeriodos';
 import NotifModal from '../components/NotifModal';
 
+import { motion } from 'framer-motion';
 const StatsModal = ({ isOpen, onClose, periodo, stats }) => {
   if (!isOpen) return null;
   const s = stats || {};

@@ -5,6 +5,7 @@
  */
 import * as LucideIcons from 'lucide-react';
 
+import { motion } from 'framer-motion';
 const DashboardStatCard = ({
   label,
   value,

@@ -1,4 +1,5 @@
 
+import { motion } from 'framer-motion';
 const EmptyState = ({
   icon: Icon,
   titulo = 'Sin datos',
