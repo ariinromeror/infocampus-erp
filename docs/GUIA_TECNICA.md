@@ -8,7 +8,7 @@
 ![Python](https://img.shields.io/badge/Python_3.12-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Tailwind](https://img.shields.io/badge/Tailwind_CSS_4-38B2AC?style=for-the-badge&logo=tailwind-css&logoColor=white)
 ![Vite](https://img.shields.io/badge/Vite_7-646CFF?style=for-the-badge&logo=vite&logoColor=white)
-![Supabase](https://img.shields.io/badge/Supabase-3ECF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Neon](https://img.shields.io/badge/Neon-00E599?style=for-the-badge&logo=postgresql&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
 
 [![Backend CI](https://github.com/ariinromeror/infocampus-erp/actions/workflows/backend-ci.yml/badge.svg)](https://github.com/ariinromeror/infocampus-erp/actions/workflows/backend-ci.yml)
@@ -16,7 +16,7 @@
 
 **Full-stack academic & financial ERP for educational institutions**
 
-**Live on Render · Vercel · Supabase — Installable as PWA**
+**Live on Render · Vercel · Neon — Installable as PWA**
 
 [🌐 Live Demo](https://ariinromeror-infocampus-erp.vercel.app/login) · [📖 API Docs](https://infocampus-backend.onrender.com/docs) · [📦 Legacy (Django)](https://github.com/ariinromeror/InfoCampus-Erp-Legacy)
 
@@ -55,7 +55,7 @@ This repository is the **FastAPI version**. The Django legacy version is archive
 - **Rate limiting** — 5 login attempts/minute via SlowAPI
 - **Token revocation** — revoked token table with advisory-lock safe migrations
 - **PWA (Progressive Web App)** — installable on iOS and Android as a native-like app
-- **Deployed to production** — Render (backend) + Vercel (frontend) + Supabase (PostgreSQL)
+- **Deployed to production** — Render (backend) + Vercel (frontend) + Neon (PostgreSQL)
 
 ---
 
@@ -92,12 +92,12 @@ This repository is the **FastAPI version**. The Django legacy version is archive
 | **Database driver** | asyncpg | Raw async SQL, no ORM |
 | **Frontend** | React 19 · Vite 7 | SPA, component-based |
 | **Styling** | Tailwind CSS 4 · Framer Motion | Design tokens, animations |
-| **Database** | PostgreSQL 15 via Supabase | pgbouncer-compatible pool |
+| **Database** | PostgreSQL 15 on Neon | pgbouncer-compatible pool |
 | **Auth** | JWT (python-jose) · bcrypt | 60-min tokens, revocation table |
 | **PDFs** | ReportLab | Server-side generation |
 | **AI** | Groq API (llama3) | Contextual chatbot Eva |
 | **Rate limiting** | SlowAPI | Login endpoint protection |
-| **Deployment** | Render · Vercel · Supabase | Free tier, production config |
+| **Deployment** | Render · Vercel · Neon | Free tier, production config |
 
 ### Project Structure
 
@@ -282,7 +282,7 @@ async with get_db() as conn:
 
 ### pgbouncer compatibility
 
-Supabase uses pgbouncer in transaction pooling mode, which does not support PostgreSQL prepared statements. Without the fix, the error `prepared statement does not exist` appears under load.
+Neon's pooler (pgbouncer) runs in transaction mode, which does not support PostgreSQL prepared statements. Without the fix, the error `prepared statement does not exist` appears under load.
 
 ```python
 _async_pool = await asyncpg.create_pool(
@@ -382,7 +382,7 @@ All colors, spacing, and visual constants are centralized in `constants/uiTokens
 
 - Python 3.11+
 - Node.js 18+
-- PostgreSQL 15 (or Supabase project)
+- PostgreSQL 15 (or a Neon project)
 
 ### Backend
 
@@ -499,7 +499,7 @@ This generates realistic students, professors, sections, enrollments, grades, an
 | Start Command | `cd backend && gunicorn main:app -w 2 -k uvicorn.workers.UvicornWorker --bind 0.0.0.0:$PORT --timeout 120` |
 | Health Check | `/api/health` |
 
-Set environment variables in the Render dashboard. Use port `5432` (not `6543`) for Supabase connection string.
+Set environment variables in the Render dashboard. Use the connection string that Neon shows in its dashboard.
 
 ### Frontend — Vercel
 
@@ -541,7 +541,7 @@ Full step-by-step guide: [`docs/DEPLOY.md`](DEPLOY.md)
 | AI chatbot Eva with DB context | ✅ Complete |
 | PDF generation (reports & certificates) | ✅ Complete |
 | PWA — installable on iOS & Android | ✅ Complete |
-| Deployment — Render + Vercel + Supabase | ✅ Live |
+| Deployment — Render + Vercel + Neon | ✅ Live |
 | Automated tests | ✅ 106 backend tests against real PostgreSQL, plus frontend tests |
 | CI pipeline | ✅ GitHub Actions (backend and frontend) |
 
@@ -574,6 +574,6 @@ Autodidact developer. InfoCampus is my first full project — built, migrated, a
 
 <div align="center">
 
-Built with FastAPI · React · PostgreSQL · deployed on Render + Vercel + Supabase
+Built with FastAPI · React · PostgreSQL · deployed on Render + Vercel + Neon
 
 </div>

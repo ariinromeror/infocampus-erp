@@ -88,7 +88,7 @@ flowchart LR
 flowchart LR
     U[Móvil u ordenador] --> V[React 19 + Vite<br>en Vercel]
     V -->|JWT| R[FastAPI<br>en Render]
-    R -->|asyncpg| S[(PostgreSQL<br>en Supabase)]
+    R -->|asyncpg| S[(PostgreSQL<br>en Neon)]
     R -.-> G[Groq: Eva]
 ```
 
