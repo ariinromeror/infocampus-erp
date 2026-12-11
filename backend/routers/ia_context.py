@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Literal, Optional
 from decimal import Decimal
 from datetime import date, datetime, timedelta
 import asyncio
@@ -8,7 +8,7 @@ import logging
 import os
 
 from groq import AsyncGroq
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from auth.dependencies import get_current_user
 from config import settings
@@ -21,12 +21,12 @@ from services.calculos_financieros import (
 
 
 class _ChatMensaje(BaseModel):
-    role: str
-    content: str
+    role: Literal['user', 'assistant']
+    content: str = Field(max_length=8000)
 
 
 class _ChatRequest(BaseModel):
-    message: str
+    message: str = Field(max_length=2000)
     history: Optional[List[_ChatMensaje]] = []
 
 logger = logging.getLogger(__name__)
@@ -152,9 +152,9 @@ async def obtener_contexto(
                     """
                     SELECT
                         COUNT(*) as total,
-                        COUNT(CASE WHEN estado='presente' THEN 1 END) as presentes,
-                        COUNT(CASE WHEN estado='ausente' THEN 1 END) as ausentes,
-                        COUNT(CASE WHEN estado='tardanza' THEN 1 END) as tardanzas
+                        COUNT(CASE WHEN a.estado='presente' THEN 1 END) as presentes,
+                        COUNT(CASE WHEN a.estado='ausente' THEN 1 END) as ausentes,
+                        COUNT(CASE WHEN a.estado='tardanza' THEN 1 END) as tardanzas
                     FROM public.asistencias a
                     JOIN public.inscripciones i ON a.inscripcion_id = i.id
                     WHERE i.estudiante_id = $1
@@ -438,8 +438,8 @@ async def obtener_contexto(
                                 fi = ir["fecha_inscripcion"]
                                 if fi:
                                     if isinstance(fi, str):
-                                        fi = datetime.fromisoformat(fi)
-                                    limite = datetime.now() - timedelta(days=dias_gracia)
+                                        fi = date.fromisoformat(fi[:10])
+                                    limite = date.today() - timedelta(days=dias_gracia)
                                     if fi < limite:
                                         en_mora = True
                                         break
@@ -507,55 +507,55 @@ async def obtener_contexto(
                 )
 
             elif rol in ("director", "coordinador", "administrativo"):
-                # Run 3 independent queries in parallel using separate DB connections
+                # Una sola conexión: pedir más mientras se retiene una agota el pool (C1)
                 async def _fetch_stats():
-                    async with get_db() as c:
-                        row = await c.fetchrow(
-                            """
-                            SELECT
-                                (SELECT COUNT(*) FROM public.usuarios WHERE rol='estudiante') as estudiantes,
-                                (SELECT COUNT(*) FROM public.usuarios WHERE rol='profesor') as profesores,
-                                (SELECT COUNT(*) FROM public.materias) as materias,
-                                (SELECT COUNT(*) FROM public.secciones) as secciones,
-                                (SELECT ROUND(COALESCE(AVG(nota_final),0)::numeric,2)
-                                 FROM public.inscripciones WHERE nota_final IS NOT NULL) as promedio_inst,
-                                (SELECT COALESCE(SUM(monto),0) FROM public.pagos
-                                 WHERE estado='completado') as recaudado_total,
-                                (SELECT COUNT(*) FROM public.inscripciones
-                                 WHERE estado='activo') as inscripciones_activas
-                            """
-                        )
-                        return dict(row or {})
+                    c = conn
+                    row = await c.fetchrow(
+                        """
+                        SELECT
+                            (SELECT COUNT(*) FROM public.usuarios WHERE rol='estudiante') as estudiantes,
+                            (SELECT COUNT(*) FROM public.usuarios WHERE rol='profesor') as profesores,
+                            (SELECT COUNT(*) FROM public.materias) as materias,
+                            (SELECT COUNT(*) FROM public.secciones) as secciones,
+                            (SELECT ROUND(COALESCE(AVG(nota_final),0)::numeric,2)
+                             FROM public.inscripciones WHERE nota_final IS NOT NULL) as promedio_inst,
+                            (SELECT COALESCE(SUM(monto),0) FROM public.pagos
+                             WHERE estado='completado') as recaudado_total,
+                            (SELECT COUNT(*) FROM public.inscripciones
+                             WHERE estado='activo') as inscripciones_activas
+                        """
+                    )
+                    return dict(row or {})
 
                 async def _fetch_por_carrera():
-                    async with get_db() as c:
-                        rows = await c.fetch(
-                            """
-                            SELECT c.nombre, COUNT(u.id) as alumnos
-                            FROM public.carreras c
-                            LEFT JOIN public.usuarios u ON u.carrera_id = c.id AND u.rol='estudiante'
-                            GROUP BY c.id, c.nombre ORDER BY alumnos DESC
-                            """
-                        )
-                        return [{"carrera": r["nombre"], "alumnos": r["alumnos"]} for r in rows]
+                    c = conn
+                    rows = await c.fetch(
+                        """
+                        SELECT c.nombre, COUNT(u.id) as alumnos
+                        FROM public.carreras c
+                        LEFT JOIN public.usuarios u ON u.carrera_id = c.id AND u.rol='estudiante'
+                        GROUP BY c.id, c.nombre ORDER BY alumnos DESC
+                        """
+                    )
+                    return [{"carrera": r["nombre"], "alumnos": r["alumnos"]} for r in rows]
 
                 async def _fetch_con_deuda():
-                    async with get_db() as c:
-                        rows = await c.fetch(
-                            """
-                            SELECT COUNT(*) as con_deuda
-                            FROM public.usuarios u
-                            JOIN public.inscripciones i ON i.estudiante_id = u.id
-                                AND i.pago_id IS NULL
-                            WHERE u.rol = 'estudiante'
-                            GROUP BY u.id
-                            """
-                        )
-                        return len(rows)
+                    c = conn
+                    rows = await c.fetch(
+                        """
+                        SELECT COUNT(*) as con_deuda
+                        FROM public.usuarios u
+                        JOIN public.inscripciones i ON i.estudiante_id = u.id
+                            AND i.pago_id IS NULL
+                        WHERE u.rol = 'estudiante'
+                        GROUP BY u.id
+                        """
+                    )
+                    return len(rows)
 
-                stats, por_carrera, con_deuda_count = await asyncio.gather(
-                    _fetch_stats(), _fetch_por_carrera(), _fetch_con_deuda()
-                )
+                stats = await _fetch_stats()
+                por_carrera = await _fetch_por_carrera()
+                con_deuda_count = await _fetch_con_deuda()
 
                 ctx.update(
                     {
@@ -735,4 +735,4 @@ async def chat_ia(
             raise HTTPException(status_code=503, detail="Límite de uso de IA alcanzado. Espera unos minutos o genera una nueva clave en console.groq.com")
         if "model" in err.lower() and ("not found" in err.lower() or "does not exist" in err.lower()):
             raise HTTPException(status_code=503, detail="Modelo de IA no disponible. Contacta al administrador.")
-        raise HTTPException(status_code=503, detail=f"Error al contactar el servicio de IA: {err[:120]}")
+        raise HTTPException(status_code=503, detail="No se pudo contactar al servicio de IA. Intenta nuevamente más tarde.")

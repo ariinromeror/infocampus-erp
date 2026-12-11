@@ -22,7 +22,21 @@ class Settings(BaseSettings):
 
     # AI / Groq
     GROQ_API_KEY: str = ""
-    
+
+    # Observability (RQ-10) — opcional: sin DSN, Sentry queda deshabilitado
+    # y el resto de la app funciona exactamente igual.
+    SENTRY_DSN: str = ""
+    ENVIRONMENT: str = "development"
+
+    # Acceso demo de un clic (POST /api/auth/demo), sin contraseña. Apagado por defecto.
+    ENABLE_DEMO_LOGIN: bool = False
+    DEMO_TOKEN_MINUTES: int = 45
+
+    # sha256 de contraseñas que fueron públicas: ninguna cuenta puede entrar con ellas.
+    CLAVES_QUEMADAS: frozenset[str] = frozenset({
+        "4055b225f1bc15eb68e708e7acc195b22791943f43655131c70fb00f23a280dd",
+    })
+
     # App Info
     APP_NAME: str = "Info Campus ERP API"
     APP_VERSION: str = "2.0.0"

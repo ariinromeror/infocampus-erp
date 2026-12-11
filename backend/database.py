@@ -50,6 +50,7 @@ async def init_connection_pool(min_conn: int = 1, max_conn: int = 20):
             min_size=min_conn,
             max_size=max_conn,
             timeout=10,
+            command_timeout=30,
             statement_cache_size=0,
         )
         logger.info(
@@ -76,7 +77,7 @@ async def get_db():
 
     conn: asyncpg.Connection | None = None
     try:
-        conn = await _async_pool.acquire()
+        conn = await _async_pool.acquire(timeout=10)
         async with conn.transaction():
             yield conn
     except Exception as e:

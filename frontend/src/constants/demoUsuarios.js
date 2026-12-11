@@ -1,8 +1,6 @@
 /**
  * Usuarios demo para acceso por rol (Profesor/Estudiante con múltiples usuarios)
  */
-import { DEMO_PASSWORD } from './demoCredenciales';
-
 export const DEMO_USUARIOS_UNICOS = [
   { rol: 'Director', email: 'director@infocampus.edu.es' },
   { rol: 'Coordinador', email: 'coordinador@infocampus.edu.es' },
@@ -48,5 +46,3 @@ export const DEMO_ESTUDIANTES = [
   { nombre: 'Jaime Romeu', email: 'jaime.romeu48@alumnos.infocampus.edu.es', carrera: 'Psicología' },
   { nombre: 'María Del Carmen Hernandez', email: 'maria.del.carmen.hernandez159@alumnos.infocampus.edu.es', carrera: 'Turismo y Hostelería' },
 ];
-
-export { DEMO_PASSWORD };

@@ -9,13 +9,14 @@ Fixes:
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from typing import Dict, Any, List
-from datetime import datetime
+from typing import Dict, Any, List, Literal, Optional
+from datetime import datetime, date
 from decimal import Decimal
 import logging
 
 from auth.dependencies import require_roles
 from database import get_db
+from utils.errors import GENERIC_ERROR_DETAIL
 
 logger = logging.getLogger(__name__)
 
@@ -31,11 +32,20 @@ router = APIRouter(
 
 
 class PagoRequest(BaseModel):
-    metodo_pago: str = Field(default="efectivo")
-    comprobante: str = Field(default="")
+    metodo_pago: Literal['efectivo', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'tarjeta', 'cheque'] = "efectivo"
+    comprobante: str = Field(default="", max_length=100)
 
     class Config:
         json_schema_extra = {"example": {"metodo_pago": "transferencia", "comprobante": "TRX-2024-001"}}
+
+
+class ActualizarConvenioRequest(BaseModel):
+    """RQ-08 (docs/PRD.md): reemplaza el `data: dict` sin tipar que recibía este endpoint."""
+    convenio_activo: bool = False
+    fecha_limite_convenio: Optional[date] = None
+
+    class Config:
+        json_schema_extra = {"example": {"convenio_activo": True, "fecha_limite_convenio": "2026-12-31"}}
 
 
 @router.post("/{estudiante_id}/registrar-pago", summary="Registrar pago de estudiante")
@@ -60,7 +70,7 @@ async def registrar_pago(
             est_dict = dict(estudiante)
 
             inscripciones_pendientes = await conn.fetch(
-                "SELECT i.id, i.seccion_id, s.materia_id FROM public.inscripciones i JOIN public.secciones s ON i.seccion_id = s.id WHERE i.estudiante_id = $1 AND i.pago_id IS NULL",
+                "SELECT i.id, i.seccion_id, s.materia_id FROM public.inscripciones i JOIN public.secciones s ON i.seccion_id = s.id WHERE i.estudiante_id = $1 AND i.pago_id IS NULL FOR UPDATE OF i",
                 estudiante_id
             )
 
@@ -79,38 +89,33 @@ async def registrar_pago(
 
             for insc in inscripciones_pendientes:
                 insc_dict = dict(insc)
-                try:
-                    materia = await conn.fetchrow("SELECT creditos FROM public.materias WHERE id = $1", insc_dict['materia_id'])
-                    if not materia:
-                        continue
-
-                    creditos = Decimal(str(materia['creditos']))
-                    costo = creditos * precio_credito
-
-                    if est_dict.get('es_becado') and est_dict.get('porcentaje_beca', 0) > 0:
-                        porcentaje_beca = Decimal(str(est_dict['porcentaje_beca']))
-                        costo -= costo * (porcentaje_beca / Decimal('100'))
-
-                    pago = await conn.fetchrow(
-                        """
-                        INSERT INTO public.pagos (estudiante_id, monto, metodo_pago, fecha_pago, referencia, estado, periodo_id)
-                        SELECT $1, $2, $3, NOW(), $4, 'completado',
-                               (SELECT periodo_id FROM public.secciones WHERE id = $5)
-                        RETURNING id
-                        """,
-                        estudiante_id, costo, pago_data.metodo_pago, pago_data.comprobante or f"PAGO-{datetime.now().timestamp()}", insc_dict['seccion_id']
-                    )
-                    pago_id = pago['id']
-
-                    await conn.execute("UPDATE public.inscripciones SET pago_id = $1 WHERE id = $2", pago_id, insc_dict['id'])
-
-                    inscripciones_pagadas.append({"inscripcion_id": insc_dict['id'], "pago_id": pago_id, "monto": float(costo)})
-                    monto_total += costo
-                    pagos_creados += 1
-
-                except Exception as e_pago:
-                    logger.error(f"Error procesando inscripción {insc_dict['id']}: {e_pago}")
+                materia = await conn.fetchrow("SELECT creditos FROM public.materias WHERE id = $1", insc_dict['materia_id'])
+                if not materia:
                     continue
+
+                creditos = Decimal(str(materia['creditos']))
+                costo = creditos * precio_credito
+
+                if est_dict.get('es_becado') and est_dict.get('porcentaje_beca', 0) > 0:
+                    porcentaje_beca = Decimal(str(est_dict['porcentaje_beca']))
+                    costo -= costo * (porcentaje_beca / Decimal('100'))
+
+                pago = await conn.fetchrow(
+                    """
+                    INSERT INTO public.pagos (estudiante_id, monto, metodo_pago, fecha_pago, referencia, estado, periodo_id)
+                    SELECT $1, $2, $3, NOW(), $4, 'completado',
+                           (SELECT periodo_id FROM public.secciones WHERE id = $5)
+                    RETURNING id
+                    """,
+                    estudiante_id, costo, pago_data.metodo_pago, pago_data.comprobante or f"PAGO-{datetime.now().timestamp()}", insc_dict['seccion_id']
+                )
+                pago_id = pago['id']
+
+                await conn.execute("UPDATE public.inscripciones SET pago_id = $1 WHERE id = $2", pago_id, insc_dict['id'])
+
+                inscripciones_pagadas.append({"inscripcion_id": insc_dict['id'], "pago_id": pago_id, "monto": float(costo)})
+                monto_total += costo
+                pagos_creados += 1
 
             return {
                 "message": f"Pago registrado exitosamente. Total: ${float(monto_total):.2f}",
@@ -123,7 +128,7 @@ async def registrar_pago(
         raise
     except Exception as e:
         logger.error(f"Error registrando pago: {e}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=GENERIC_ERROR_DETAIL)
 
 
 @router.get("/{estudiante_id}", summary="Detalle de estudiante")
@@ -219,7 +224,7 @@ async def detalle_estudiante(
         raise
     except Exception as e:
         logger.error(f"Error obteniendo detalle: {e}")
-        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=f"Error: {str(e)}")
+        raise HTTPException(status_code=status.HTTP_500_INTERNAL_SERVER_ERROR, detail=GENERIC_ERROR_DETAIL)
 
 
 @router.get("/{estudiante_id}/estado-cuenta", summary="Estado de cuenta simplificado")
@@ -290,8 +295,8 @@ async def estado_cuenta(
             if deuda_total > 0:
                 if est_dict.get('convenio_activo'):
                     fecha_lim = est_dict.get('fecha_limite_convenio')
-                    if fecha_lim and hasattr(fecha_lim, 'date'):
-                        en_mora = fecha_lim.date() < date.today()
+                    if fecha_lim:
+                        en_mora = fecha_lim < date.today()
                     else:
                         en_mora = False
                 else:
@@ -317,13 +322,13 @@ async def estado_cuenta(
         raise
     except Exception as e:
         logger.error(f"Error en estado de cuenta: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=GENERIC_ERROR_DETAIL)
 
 
 @router.put("/{estudiante_id}/convenio", summary="Actualizar convenio de pago")
 async def actualizar_convenio(
     estudiante_id: int,
-    data: dict,
+    data: ActualizarConvenioRequest,
     current_user: Dict[str, Any] = Depends(require_roles(['tesorero', 'director', 'admin']))
 ) -> Dict[str, Any]:
     try:
@@ -335,7 +340,7 @@ async def actualizar_convenio(
                 UPDATE public.usuarios
                 SET convenio_activo = $1, fecha_limite_convenio = $2
                 WHERE id = $3
-            """, data.get('convenio_activo', False), data.get('fecha_limite_convenio'), estudiante_id)
+            """, data.convenio_activo, data.fecha_limite_convenio, estudiante_id)
 
         return {"message": "Convenio actualizado correctamente"}
 
@@ -343,4 +348,4 @@ async def actualizar_convenio(
         raise
     except Exception as e:
         logger.error(f"Error actualizando convenio: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        raise HTTPException(status_code=500, detail=GENERIC_ERROR_DETAIL)
