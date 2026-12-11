@@ -1349,7 +1349,7 @@ class DatabaseSeeder:
             f"Con convenio         : {convenios}",
             "",
             "NOTAS IMPORTANTES",
-            "  1. Contraseña universal: campus2026",
+            "  1. Acceso demo sin contraseña: POST /api/auth/demo",
             "  2. Login: email O cedula + password",
             "  3. Período activo: 2026-1 (2026-02-01 -> 2026-06-30)",
             "  4. Aprobación: nota >= 7.0",
@@ -1396,12 +1396,12 @@ class DatabaseSeeder:
             print(f"  {label:<30} {count:>8,}")
         print("=" * 60)
         print("\nACCESO RAPIDO — DEMO PANEL")
-        print("  director@infocampus.edu.es      / campus2026")
-        print("  coordinador@infocampus.edu.es   / campus2026")
-        print("  tesorero@infocampus.edu.es      / campus2026")
-        print("  secretaria@infocampus.edu.es    / campus2026")
-        print("  profesor@infocampus.edu.es      / campus2026")
-        print("  estudiante@infocampus.edu.es    / campus2026")
+        print("  director@infocampus.edu.es")
+        print("  coordinador@infocampus.edu.es")
+        print("  tesorero@infocampus.edu.es")
+        print("  secretaria@infocampus.edu.es")
+        print("  profesor@infocampus.edu.es")
+        print("  estudiante@infocampus.edu.es")
         print("=" * 60)
 
     def run(self):
