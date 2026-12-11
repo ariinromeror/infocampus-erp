@@ -62,8 +62,6 @@ const UsuarioRow = ({ usuario, onEdit }) => {
   );
 };
 
-const DEMO_PASSWORD = 'campus2026';
-
 const UsuariosPage = () => {
   const { usuarios, loading, crearUsuario, actualizarUsuario } = useUsuarios();
   const [busqueda, setBusqueda] = useState('');
@@ -137,7 +135,6 @@ const UsuariosPage = () => {
           first_name: form.first_name,
           last_name: form.last_name,
           email: form.email,
-          password: DEMO_PASSWORD,
           rol: form.rol,
           carrera_id: form.carrera_id ? parseInt(form.carrera_id) : null,
         });
@@ -259,7 +256,7 @@ const UsuariosPage = () => {
             {!editando && (
               <div className="sm:col-span-2">
                 <p className="text-xs text-slate-500">
-                  Contraseña: <span className="font-mono font-semibold">{DEMO_PASSWORD}</span> (portafolio demo)
+                  Se generará una contraseña temporal.
                 </p>
               </div>
             )}

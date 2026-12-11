@@ -140,7 +140,7 @@ async def calcular_en_mora(
             logger.warning(f"⚠️ Error obteniendo días de gracia, usando default: {e}")
     
     # Calcular fecha límite de pago (hoy - días de gracia)
-    fecha_limite_gracia = datetime.now() - timedelta(days=dias_gracia)
+    fecha_limite_gracia = date.today() - timedelta(days=dias_gracia)
     
     for insc in inscripciones_pendientes:
         try:
@@ -157,6 +157,8 @@ async def calcular_en_mora(
 
             if isinstance(fecha_inscripcion, str):
                 fecha_inscripcion = datetime.fromisoformat(fecha_inscripcion.replace('Z', '+00:00'))
+            if isinstance(fecha_inscripcion, datetime):
+                fecha_inscripcion = fecha_inscripcion.date()
 
             if fecha_inscripcion < fecha_limite_gracia:
                 logger.info(f"🚫 Estudiante {estudiante.get('cedula')} en mora: superó días de gracia")
@@ -310,7 +312,7 @@ async def calcular_deuda_vencida(
         except Exception as e:
             logger.warning(f"⚠️ Error obteniendo días de gracia: {e}")
 
-    fecha_limite_gracia = datetime.now() - timedelta(days=dias_gracia)
+    fecha_limite_gracia = date.today() - timedelta(days=dias_gracia)
 
     precio_credito = PRECIO_CREDITO_DEFAULT
     if estudiante.get('carrera_id'):
@@ -361,6 +363,8 @@ async def calcular_deuda_vencida(
                 if fecha_inscripcion:
                     if isinstance(fecha_inscripcion, str):
                         fecha_inscripcion = datetime.fromisoformat(fecha_inscripcion.replace('Z', '+00:00'))
+                    if isinstance(fecha_inscripcion, datetime):
+                        fecha_inscripcion = fecha_inscripcion.date()
                     
                     if fecha_inscripcion < fecha_limite_gracia:
                         esta_vencida = True

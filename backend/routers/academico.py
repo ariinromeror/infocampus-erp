@@ -1,3 +1,4 @@
+from datetime import date
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
 from typing import Dict, Any, Optional
@@ -44,15 +45,15 @@ class CarreraUpdateRequest(BaseModel):
 class PeriodoCreateRequest(BaseModel):
     nombre: str
     codigo: str
-    fecha_inicio: str
-    fecha_fin: str
+    fecha_inicio: date
+    fecha_fin: date
     activo: bool = False
 
 
 class PeriodoUpdateRequest(BaseModel):
     nombre: Optional[str] = None
-    fecha_inicio: Optional[str] = None
-    fecha_fin: Optional[str] = None
+    fecha_inicio: Optional[date] = None
+    fecha_fin: Optional[date] = None
     activo: Optional[bool] = None
 
 

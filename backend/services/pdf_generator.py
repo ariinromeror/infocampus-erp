@@ -1,4 +1,5 @@
 from io import BytesIO
+from xml.sax.saxutils import escape
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import letter
 from reportlab.platypus import SimpleDocTemplate, Table, TableStyle, Paragraph, Spacer, HRFlowable
@@ -80,12 +81,12 @@ def generar_estado_cuenta(
 
     elements = [
         Paragraph("ESTADO DE CUENTA", styles['DocTitle']),
-        Paragraph(f"ESTUDIANTE: {nombre} | CÉDULA: {estudiante.get('cedula', 'N/A')}", styles['TechLabel']),
+        Paragraph(escape(f"ESTUDIANTE: {nombre} | CÉDULA: {estudiante.get('cedula', 'N/A')}"), styles['TechLabel']),
     ]
 
     if carrera:
         elements.append(
-            Paragraph(f"CARRERA: {carrera.get('nombre', 'N/A')} | CÓDIGO: {carrera.get('codigo', 'N/A')}", styles['TechLabel'])
+            Paragraph(escape(f"CARRERA: {carrera.get('nombre', 'N/A')} | CÓDIGO: {carrera.get('codigo', 'N/A')}"), styles['TechLabel'])
         )
 
     elements.append(Spacer(1, 20))
@@ -94,7 +95,7 @@ def generar_estado_cuenta(
     for i in inscripciones:
         pagado = i.get('pagado', False)
         data.append([
-            Paragraph(i.get('materia_nombre', 'N/A'), styles['Normal']),
+            Paragraph(escape(str(i.get('materia_nombre', 'N/A'))), styles['Normal']),
             i.get('periodo_nombre', 'N/A'),
             Paragraph("PAGADO" if pagado else "PENDIENTE", ParagraphStyle(
                 'st', fontSize=7, fontName='Helvetica-Bold',
@@ -158,7 +159,7 @@ def generar_certificado_inscripcion(
     elements = [
         Paragraph("CERTIFICADO DE INSCRIPCIÓN", styles['DocTitle']),
         Spacer(1, 40),
-        Paragraph(texto, styles['FormalBody']),
+        Paragraph(escape(texto), styles['FormalBody']),
         Spacer(1, 100),
         Table(
             [["_" * 40], ["FIRMA AUTORIZADA"], ["SECRETARÍA ACADÉMICA"]],
@@ -178,7 +179,7 @@ def generar_acta_notas_seccion(seccion: Dict, alumnos: List) -> BytesIO:
     styles = _get_styles()
     elements = [
         Paragraph("ACTA OFICIAL DE CALIFICACIONES", styles['DocTitle']),
-        Paragraph(f"MATERIA: {seccion.get('materia_nombre', 'N/A')} | SECCIÓN: {seccion.get('codigo', 'N/A')}", styles['TechLabel']),
+        Paragraph(escape(f"MATERIA: {seccion.get('materia_nombre', 'N/A')} | SECCIÓN: {seccion.get('codigo', 'N/A')}"), styles['TechLabel']),
         Spacer(1, 20)
     ]
     data = [["#", "CÉDULA", "NOMBRE COMPLETO", "NOTA"]]
@@ -187,7 +188,7 @@ def generar_acta_notas_seccion(seccion: Dict, alumnos: List) -> BytesIO:
         data.append([
             str(idx),
             a.get('cedula', 'N/A'),
-            Paragraph(a.get('nombre_completo', 'N/A'), styles['Normal']),
+            Paragraph(escape(str(a.get('nombre_completo', 'N/A'))), styles['Normal']),
             Paragraph(f"{nota:.1f}", ParagraphStyle(
                 'n', alignment=TA_CENTER,
                 textColor=COLOR_PRIMARY if nota >= 7 else COLOR_DANGER
@@ -225,7 +226,7 @@ def generar_boletin_notas(estudiante: Dict, notas: List, promedio: float) -> Byt
     nombre = f"{estudiante.get('first_name', '')} {estudiante.get('last_name', '')}".strip()
     elements = [
         Paragraph("BOLETÍN DE RENDIMIENTO", styles['DocTitle']),
-        Paragraph(f"ALUMNO: {nombre} | PROMEDIO: {promedio:.2f}", styles['TechLabel']),
+        Paragraph(escape(f"ALUMNO: {nombre} | PROMEDIO: {promedio:.2f}"), styles['TechLabel']),
         Spacer(1, 20)
     ]
     data = [["MATERIA", "CALIFICACIÓN", "RESULTADO"]]
@@ -233,7 +234,7 @@ def generar_boletin_notas(estudiante: Dict, notas: List, promedio: float) -> Byt
         nota_val = float(n.get('nota', 0))
         aprobado = nota_val >= 7
         data.append([
-            Paragraph(n.get('materia', 'N/A'), styles['Normal']),
+            Paragraph(escape(str(n.get('materia', 'N/A'))), styles['Normal']),
             f"{nota_val:.1f}",
             Paragraph("APROBADO" if aprobado else "REPROBADO", ParagraphStyle(
                 'res', fontSize=7, fontName='Helvetica-Bold',
@@ -257,7 +258,7 @@ def generar_reporte_recaudacion(pagos: List, total_recaudado: Decimal, periodo_t
     styles = _get_styles()
     elements = [
         Paragraph("REPORTE CRÍTICO DE RECAUDACIÓN", styles['DocTitle']),
-        Paragraph(f"PERÍODO ANALIZADO: {periodo_texto}", styles['TechLabel']),
+        Paragraph(escape(f"PERÍODO ANALIZADO: {periodo_texto}"), styles['TechLabel']),
         Spacer(1, 20)
     ]
     resumen_data = [
@@ -274,7 +275,7 @@ def generar_reporte_recaudacion(pagos: List, total_recaudado: Decimal, periodo_t
     for p in pagos:
         data.append([
             p.get('fecha', 'N/A')[:10],
-            Paragraph(p.get('estudiante_nombre', 'N/A'), styles['Normal']),
+            Paragraph(escape(str(p.get('estudiante_nombre', 'N/A'))), styles['Normal']),
             p.get('metodo', 'N/A').upper(),
             f"${float(p.get('monto', 0)):,.2f}"
         ])
@@ -346,7 +347,7 @@ def generar_historial_academico(estudiante: Dict, historia_completa: List) -> By
     nombre = f"{estudiante.get('first_name', '')} {estudiante.get('last_name', '')}".upper()
     elements = [
         Paragraph("HISTORIAL ACADÉMICO INTEGRAL", styles['DocTitle']),
-        Paragraph(f"EXPEDIENTE: {estudiante.get('cedula', 'N/A')} | ALUMNO: {nombre}", styles['TechLabel']),
+        Paragraph(escape(f"EXPEDIENTE: {estudiante.get('cedula', 'N/A')} | ALUMNO: {nombre}"), styles['TechLabel']),
         Spacer(1, 20)
     ]
     data = [["CÓDIGO", "ASIGNATURA", "CR", "NOTA", "ESTADO"]]
@@ -355,7 +356,7 @@ def generar_historial_academico(estudiante: Dict, historia_completa: List) -> By
         estado = "APROBADA" if nota >= 7 else "REPROBADA"
         data.append([
             m.get('codigo_materia', 'N/A'),
-            Paragraph(m.get('nombre_materia', 'N/A'), styles['Normal']),
+            Paragraph(escape(str(m.get('nombre_materia', 'N/A'))), styles['Normal']),
             str(m.get('creditos', '0')),
             f"{nota:.1f}",
             Paragraph(estado, ParagraphStyle(

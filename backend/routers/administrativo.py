@@ -1,6 +1,8 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from typing import Dict, Any, Optional, List
+from typing import Dict, Any, Literal, Optional, List
+from datetime import date
+import secrets
 from decimal import Decimal
 import logging
 from passlib.context import CryptContext
@@ -21,6 +23,27 @@ router = APIRouter(
 )
 
 
+Rol = Literal['estudiante', 'profesor', 'coordinador', 'administrativo', 'tesorero', 'director', 'admin']
+MetodoPago = Literal['efectivo', 'transferencia', 'tarjeta_debito', 'tarjeta_credito']
+
+# Qué roles puede crear o editar cada rol. Nadie gestiona a alguien de mayor rango.
+ROLES_GESTIONABLES = {
+    'admin': {'estudiante', 'profesor', 'coordinador', 'administrativo', 'tesorero', 'director', 'admin'},
+    'director': {'estudiante', 'profesor', 'coordinador', 'administrativo', 'tesorero', 'director'},
+    'coordinador': {'estudiante', 'profesor'},
+    'administrativo': {'estudiante'},
+    'tesorero': {'estudiante'},
+}
+# Tesorería solo toca lo financiero del alumno.
+CAMPOS_TESORERO = {'es_becado', 'porcentaje_beca', 'convenio_activo', 'fecha_limite_convenio'}
+
+
+def _exigir_rol_gestionable(actor: Dict[str, Any], rol_objetivo: str) -> None:
+    if rol_objetivo not in ROLES_GESTIONABLES.get(actor['rol'], set()):
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                            detail="No puedes gestionar usuarios con ese rol")
+
+
 class InscripcionRequest(BaseModel):
     estudiante_id: int
     seccion_id: int
@@ -33,13 +56,13 @@ class PrimeraMatriculaRequest(BaseModel):
     cedula: str = Field(..., description="Cédula de identidad")
     email: str = Field(..., description="Email del estudiante")
     carrera_id: int = Field(..., description="ID de la carrera")
-    metodo_pago: str = Field(..., description="efectivo, transferencia, tarjeta_debito, tarjeta_credito")
+    metodo_pago: MetodoPago = Field(..., description="efectivo, transferencia, tarjeta_debito, tarjeta_credito")
     referencia: Optional[str] = Field(None, description="Número de transacción (opcional)")
-    valor_inscripcion: float = Field(50.0, description="Valor fijo de inscripción")
-    creditos: int = Field(..., description="Número de créditos del primer período")
+    valor_inscripcion: float = Field(50.0, ge=0, description="Valor fijo de inscripción")
+    creditos: int = Field(..., ge=0, le=60, description="Número de créditos del primer período")
     precio_credito: float = Field(..., description="Precio por crédito de la carrera")
     es_becado: bool = False
-    porcentaje_beca: int = 0
+    porcentaje_beca: int = Field(0, ge=0, le=100)
 
 
 class UsuarioCreateRequest(BaseModel):
@@ -47,11 +70,11 @@ class UsuarioCreateRequest(BaseModel):
     email: str
     first_name: str
     last_name: str
-    password: str
-    rol: str
+    password: Optional[str] = Field(None, min_length=8, max_length=72)
+    rol: Rol
     carrera_id: Optional[int] = None
     es_becado: bool = False
-    porcentaje_beca: int = 0
+    porcentaje_beca: int = Field(0, ge=0, le=100)
     titulo_academico: Optional[str] = None
     especialidad: Optional[str] = None
 
@@ -62,11 +85,11 @@ class UsuarioUpdateRequest(BaseModel):
     last_name: Optional[str] = None
     carrera_id: Optional[int] = None
     es_becado: Optional[bool] = None
-    porcentaje_beca: Optional[int] = None
+    porcentaje_beca: Optional[int] = Field(None, ge=0, le=100)
     semestre_actual: Optional[int] = None
     activo: Optional[bool] = None
     convenio_activo: Optional[bool] = None
-    fecha_limite_convenio: Optional[str] = None
+    fecha_limite_convenio: Optional[date] = None
 
 
 @router.post("/inscribir-estudiante", summary="Inscribir estudiante a sección")
@@ -84,12 +107,16 @@ async def inscribir_estudiante(
             if not seccion:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Sección no encontrada")
 
-            if seccion['cupo_actual'] >= seccion['cupo_maximo']:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sección sin cupo disponible")
-
             if await conn.fetchrow("SELECT id FROM public.inscripciones WHERE estudiante_id = $1 AND seccion_id = $2",
                        data.estudiante_id, data.seccion_id):
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Estudiante ya inscrito en esta sección")
+
+            # Sin pago no se enlaza nada: `pago_id` significa «ya pagada» en todo el sistema.
+            # Reserva atómica del cupo: con peticiones simultáneas solo entra quien cabe.
+            if not await conn.fetchrow(
+                "UPDATE public.secciones SET cupo_actual = cupo_actual + 1 "
+                "WHERE id = $1 AND cupo_actual < cupo_maximo RETURNING id", data.seccion_id):
+                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Sección sin cupo disponible")
 
             pago_id = None
             monto = Decimal('0.00')
@@ -116,12 +143,6 @@ async def inscribir_estudiante(
                     porcentaje = Decimal(str(est['porcentaje_beca']))
                     monto -= monto * (porcentaje / Decimal('100'))
 
-                pago_row = await conn.fetchrow("""
-                    INSERT INTO public.pagos (estudiante_id, monto, metodo_pago, fecha_pago, estado, periodo_id, concepto)
-                    VALUES ($1, $2, 'pendiente', NOW(), 'pendiente', $3, 'Inscripción')
-                    RETURNING id
-                """, data.estudiante_id, monto, materia_info['periodo_id'])
-                pago_id = pago_row['id']
 
             insc_row = await conn.fetchrow("""
                 INSERT INTO public.inscripciones (estudiante_id, seccion_id, pago_id, estado)
@@ -129,8 +150,6 @@ async def inscribir_estudiante(
                 RETURNING id
             """, data.estudiante_id, data.seccion_id, pago_id)
             inscripcion_id = insc_row['id']
-
-            await conn.execute("UPDATE public.secciones SET cupo_actual = cupo_actual + 1 WHERE id = $1", data.seccion_id)
 
         return {
             "message": "Estudiante inscrito exitosamente",
@@ -207,17 +226,16 @@ async def listar_usuarios(
 @router.post("/usuarios", summary="Crear nuevo usuario")
 async def crear_usuario(
     data: UsuarioCreateRequest,
-    current_user: Dict[str, Any] = Depends(require_roles(['director', 'coordinador', 'administrativo']))
+    current_user: Dict[str, Any] = Depends(require_roles(['director', 'admin', 'coordinador', 'administrativo']))
 ) -> Dict[str, Any]:
+    _exigir_rol_gestionable(current_user, data.rol)
+    password_temporal = None if data.password else secrets.token_urlsafe(9)
     try:
         async with get_db() as conn:
-            cur = conn.cursor()
-
-            cur.execute("SELECT id FROM public.usuarios WHERE cedula = %s OR email = %s", (data.cedula, data.email))
-            if cur.fetchone():
+            if await conn.fetchrow("SELECT id FROM public.usuarios WHERE cedula = $1 OR email = $2", data.cedula, data.email):
                 raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Usuario ya existe (cédula o email duplicado)")
 
-            password_hash = pwd_context.hash(data.password)
+            password_hash = pwd_context.hash(data.password or password_temporal)
             username = data.email.split('@')[0] + '_' + data.cedula[-4:]
 
             row = await conn.fetchrow("""
@@ -232,7 +250,8 @@ async def crear_usuario(
 
             usuario_id = row['id']
 
-        return {"message": "Usuario creado exitosamente", "id": usuario_id, "usuario_id": usuario_id, "cedula": data.cedula}
+        return {"message": "Usuario creado exitosamente", "id": usuario_id, "usuario_id": usuario_id, "cedula": data.cedula,
+                "password_temporal": password_temporal}
 
     except HTTPException:
         raise
@@ -249,8 +268,13 @@ async def actualizar_usuario(
 ) -> Dict[str, Any]:
     try:
         async with get_db() as conn:
-            if not await conn.fetchrow("SELECT id FROM public.usuarios WHERE id = $1", usuario_id):
+            objetivo = await conn.fetchrow("SELECT id, rol FROM public.usuarios WHERE id = $1", usuario_id)
+            if not objetivo:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Usuario no encontrado")
+            _exigir_rol_gestionable(current_user, objetivo['rol'])
+            if current_user['rol'] == 'tesorero' and set(data.model_dump(exclude_none=True)) - CAMPOS_TESORERO:
+                raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,
+                                    detail="Tesorería solo puede cambiar becas y convenios")
 
             updates = []
             params = []
@@ -311,8 +335,7 @@ async def registrar_primera_matricula(
             if not carrera:
                 raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Carrera no encontrada")
 
-            import random, string
-            password_temp = ''.join(random.choices(string.ascii_letters + string.digits, k=8))
+            password_temp = secrets.token_urlsafe(9)
             password_hash = pwd_context.hash(password_temp)
             username = f"{data.email.split('@')[0]}_{data.cedula[-4:]}"
 
@@ -326,7 +349,7 @@ async def registrar_primera_matricula(
                 password_hash, data.carrera_id, data.es_becado, data.porcentaje_beca)
             estudiante_id = est_row['id']
 
-            monto_creditos = Decimal(str(data.creditos)) * Decimal(str(data.precio_credito))
+            monto_creditos = Decimal(data.creditos) * Decimal(str(carrera['precio_credito']))
             monto_total = Decimal(str(data.valor_inscripcion)) + monto_creditos
 
             if data.es_becado and data.porcentaje_beca > 0:
@@ -354,6 +377,7 @@ async def registrar_primera_matricula(
                 "cedula":  data.cedula,
                 "email":   data.email,
                 "carrera": carrera['nombre'],
+                "password_temporal": password_temp,
             },
             "pago": {
                 "id":              pago_id,

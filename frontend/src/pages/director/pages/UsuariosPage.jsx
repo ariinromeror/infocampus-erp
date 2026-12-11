@@ -96,15 +96,15 @@ const UsuariosPage = () => {
         await actualizarUsuario(editando.id, payload);
         setNotif({ open: true, titulo: 'Usuario Actualizado', mensaje: `${form.first_name} ${form.last_name} fue actualizado correctamente.`, tipo: 'success' });
       } else {
-        await crearUsuario({
+        const creado = await crearUsuario({
           cedula: form.cedula,
           first_name: form.first_name,
           last_name: form.last_name,
           email: form.email,
-          password: form.password || 'campus2026',
+          password: form.password || undefined,
           rol: form.rol,
         });
-        setNotif({ open: true, titulo: 'Usuario Creado', mensaje: `${form.first_name} ${form.last_name} creado. Contraseña: campus2026`, tipo: 'success' });
+        setNotif({ open: true, titulo: 'Usuario Creado', mensaje: `${form.first_name} ${form.last_name} creado.${creado?.password_temporal ? ` Contraseña temporal: ${creado.password_temporal}` : ''}`, tipo: 'success' });
       }
       setModalOpen(false);
     } catch (err) {

@@ -45,9 +45,9 @@ export const AuthProvider = ({ children }) => {
         restoreSession();
     }, []);
 
-    const login = useCallback(async (username, password) => {
+    const iniciarSesion = useCallback(async (ruta, datos) => {
         try {
-            const response = await api.post('/auth/login', { username, password });
+            const response = await api.post(ruta, datos);
             const loginResponse = response.data;
 
             const userData = {
@@ -76,6 +76,9 @@ export const AuthProvider = ({ children }) => {
         }
     }, []);
 
+    const login = useCallback((username, password) => iniciarSesion('/auth/login', { username, password }), [iniciarSesion]);
+    const loginDemo = useCallback((email) => iniciarSesion('/auth/demo', { email }), [iniciarSesion]);
+
     const logout = useCallback(async () => {
         try {
             const storedUser = localStorage.getItem('campus_user');
@@ -96,7 +99,7 @@ export const AuthProvider = ({ children }) => {
     }, []);
 
     return (
-        <AuthContext.Provider value={{ user, login, logout, loading }}>
+        <AuthContext.Provider value={{ user, login, loginDemo, logout, loading }}>
             {loading ? (
                 <div className="flex h-screen items-center justify-center">
                     <Loader2 className="animate-spin text-indigo-600" size={48} />

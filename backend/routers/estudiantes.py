@@ -9,7 +9,7 @@ Fixes:
 """
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
-from typing import Dict, Any, List, Optional
+from typing import Dict, Any, List, Literal, Optional
 from datetime import datetime, date
 from decimal import Decimal
 import logging
@@ -32,8 +32,8 @@ router = APIRouter(
 
 
 class PagoRequest(BaseModel):
-    metodo_pago: str = Field(default="efectivo")
-    comprobante: str = Field(default="")
+    metodo_pago: Literal['efectivo', 'transferencia', 'tarjeta_debito', 'tarjeta_credito', 'tarjeta', 'cheque'] = "efectivo"
+    comprobante: str = Field(default="", max_length=100)
 
     class Config:
         json_schema_extra = {"example": {"metodo_pago": "transferencia", "comprobante": "TRX-2024-001"}}
@@ -70,7 +70,7 @@ async def registrar_pago(
             est_dict = dict(estudiante)
 
             inscripciones_pendientes = await conn.fetch(
-                "SELECT i.id, i.seccion_id, s.materia_id FROM public.inscripciones i JOIN public.secciones s ON i.seccion_id = s.id WHERE i.estudiante_id = $1 AND i.pago_id IS NULL",
+                "SELECT i.id, i.seccion_id, s.materia_id FROM public.inscripciones i JOIN public.secciones s ON i.seccion_id = s.id WHERE i.estudiante_id = $1 AND i.pago_id IS NULL FOR UPDATE OF i",
                 estudiante_id
             )
 
@@ -89,38 +89,33 @@ async def registrar_pago(
 
             for insc in inscripciones_pendientes:
                 insc_dict = dict(insc)
-                try:
-                    materia = await conn.fetchrow("SELECT creditos FROM public.materias WHERE id = $1", insc_dict['materia_id'])
-                    if not materia:
-                        continue
-
-                    creditos = Decimal(str(materia['creditos']))
-                    costo = creditos * precio_credito
-
-                    if est_dict.get('es_becado') and est_dict.get('porcentaje_beca', 0) > 0:
-                        porcentaje_beca = Decimal(str(est_dict['porcentaje_beca']))
-                        costo -= costo * (porcentaje_beca / Decimal('100'))
-
-                    pago = await conn.fetchrow(
-                        """
-                        INSERT INTO public.pagos (estudiante_id, monto, metodo_pago, fecha_pago, referencia, estado, periodo_id)
-                        SELECT $1, $2, $3, NOW(), $4, 'completado',
-                               (SELECT periodo_id FROM public.secciones WHERE id = $5)
-                        RETURNING id
-                        """,
-                        estudiante_id, costo, pago_data.metodo_pago, pago_data.comprobante or f"PAGO-{datetime.now().timestamp()}", insc_dict['seccion_id']
-                    )
-                    pago_id = pago['id']
-
-                    await conn.execute("UPDATE public.inscripciones SET pago_id = $1 WHERE id = $2", pago_id, insc_dict['id'])
-
-                    inscripciones_pagadas.append({"inscripcion_id": insc_dict['id'], "pago_id": pago_id, "monto": float(costo)})
-                    monto_total += costo
-                    pagos_creados += 1
-
-                except Exception as e_pago:
-                    logger.error(f"Error procesando inscripción {insc_dict['id']}: {e_pago}")
+                materia = await conn.fetchrow("SELECT creditos FROM public.materias WHERE id = $1", insc_dict['materia_id'])
+                if not materia:
                     continue
+
+                creditos = Decimal(str(materia['creditos']))
+                costo = creditos * precio_credito
+
+                if est_dict.get('es_becado') and est_dict.get('porcentaje_beca', 0) > 0:
+                    porcentaje_beca = Decimal(str(est_dict['porcentaje_beca']))
+                    costo -= costo * (porcentaje_beca / Decimal('100'))
+
+                pago = await conn.fetchrow(
+                    """
+                    INSERT INTO public.pagos (estudiante_id, monto, metodo_pago, fecha_pago, referencia, estado, periodo_id)
+                    SELECT $1, $2, $3, NOW(), $4, 'completado',
+                           (SELECT periodo_id FROM public.secciones WHERE id = $5)
+                    RETURNING id
+                    """,
+                    estudiante_id, costo, pago_data.metodo_pago, pago_data.comprobante or f"PAGO-{datetime.now().timestamp()}", insc_dict['seccion_id']
+                )
+                pago_id = pago['id']
+
+                await conn.execute("UPDATE public.inscripciones SET pago_id = $1 WHERE id = $2", pago_id, insc_dict['id'])
+
+                inscripciones_pagadas.append({"inscripcion_id": insc_dict['id'], "pago_id": pago_id, "monto": float(costo)})
+                monto_total += costo
+                pagos_creados += 1
 
             return {
                 "message": f"Pago registrado exitosamente. Total: ${float(monto_total):.2f}",
@@ -300,8 +295,8 @@ async def estado_cuenta(
             if deuda_total > 0:
                 if est_dict.get('convenio_activo'):
                     fecha_lim = est_dict.get('fecha_limite_convenio')
-                    if fecha_lim and hasattr(fecha_lim, 'date'):
-                        en_mora = fecha_lim.date() < date.today()
+                    if fecha_lim:
+                        en_mora = fecha_lim < date.today()
                     else:
                         en_mora = False
                 else:

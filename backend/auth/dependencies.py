@@ -9,6 +9,7 @@ from typing import List, Dict, Any, Optional
 import logging
 
 from auth.jwt_handler import decode_access_token
+from auth.demo import demo_no_puede
 from database import get_db
 
 logger = logging.getLogger(__name__)
@@ -99,6 +100,12 @@ async def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
     
+    if payload.get("demo") and demo_no_puede(request.method, request.url.path):
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="La demo no permite esta acción",
+        )
+
     user_dict = dict(user)
 
     # RQ-10 (docs/PRD.md): expuesto en request.state para que el
@@ -107,7 +114,7 @@ async def get_current_user(
     request.state.user_id = user_dict.get("id")
     request.state.user_rol = user_dict.get("rol")
 
-    logger.info(f"✅ Usuario autenticado: {user_dict.get('cedula')} (rol: {user_dict.get('rol')})")
+    logger.info(f"✅ Usuario autenticado: id={user_dict.get('id')} (rol: {user_dict.get('rol')})")
     
     return user_dict
 

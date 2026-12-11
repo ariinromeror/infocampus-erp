@@ -1,3 +1,5 @@
+import { esc } from '../../../utils/escapeHtml';
+
 /**
  * Utilidades para generar PDFs de Tesorería
  * Genera PDFs directamente en el cliente usando window.print()
@@ -19,17 +21,17 @@ export const generarEstadoCuentaPDF = ({ estudiante, pagos, inscripciones, deuda
   const filasPagos = (pagos || []).map(p => `
     <tr>
       <td>${fmtFecha(p.fecha_pago)}</td>
-      <td>${p.concepto || 'Pago de inscripción'}</td>
+      <td>${esc(p.concepto || 'Pago de inscripción')}</td>
       <td class="center">${fmtMonto(p.monto)}</td>
-      <td class="center"><span class="badge badge-success">${p.estado || 'completado'}</span></td>
+      <td class="center"><span class="badge badge-success">${esc(p.estado || 'completado')}</span></td>
     </tr>
   `).join('');
 
   const filasInscripciones = (inscripciones || []).map(i => `
     <tr>
-      <td>${i.materia_nombre || '—'}</td>
-      <td>${i.seccion || '—'}</td>
-      <td class="center">${i.periodo || '—'}</td>
+      <td>${esc(i.materia_nombre || '—')}</td>
+      <td>${esc(i.seccion || '—')}</td>
+      <td class="center">${esc(i.periodo || '—')}</td>
       <td class="center"><span class="badge ${i.pagado ? 'badge-success' : 'badge-warning'}">${i.pagado ? 'Pagado' : 'Pendiente'}</span></td>
     </tr>
   `).join('');
@@ -38,7 +40,7 @@ export const generarEstadoCuentaPDF = ({ estudiante, pagos, inscripciones, deuda
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Estado de Cuenta — ${estudiante?.nombre || 'Estudiante'}</title>
+  <title>Estado de Cuenta — ${esc(estudiante?.nombre || 'Estudiante')}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: Arial, sans-serif; font-size: 12px; color: #1e293b; padding: 32px; }
@@ -90,10 +92,10 @@ export const generarEstadoCuentaPDF = ({ estudiante, pagos, inscripciones, deuda
   </div>
 
   <div class="estudiante-card">
-    <div class="estudiante-nombre">${estudiante?.nombre || '—'}</div>
+    <div class="estudiante-nombre">${esc(estudiante?.nombre || '—')}</div>
     <div class="estudiante-meta">
-      Cédula: ${estudiante?.cedula || '—'} · Email: ${estudiante?.email || '—'}
-      ${estudiante?.carrera ? ` · Carrera: ${estudiante.carrera}` : ''}
+      Cédula: ${esc(estudiante?.cedula || '—')} · Email: ${esc(estudiante?.email || '—')}
+      ${estudiante?.carrera ? ` · Carrera: ${esc(estudiante.carrera)}` : ''}
     </div>
   </div>
 
@@ -168,7 +170,7 @@ export const generarReciboPagoPDF = ({ estudiante, pago, monto }) => {
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Recibo de Pago — ${estudiante?.nombre || 'Estudiante'}</title>
+  <title>Recibo de Pago — ${esc(estudiante?.nombre || 'Estudiante')}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: Arial, sans-serif; font-size: 12px; color: #1e293b; padding: 32px; max-width: 500px; margin: 0 auto; }
@@ -205,9 +207,9 @@ export const generarReciboPagoPDF = ({ estudiante, pago, monto }) => {
 
   <div class="recibo-box">
     <div class="estudiante-info">
-      <div class="estudiante-nombre">${estudiante?.nombre || '—'}</div>
+      <div class="estudiante-nombre">${esc(estudiante?.nombre || '—')}</div>
       <div class="estudiante-meta">
-        Cédula: ${estudiante?.cedula || '—'} · ${estudiante?.carrera || ''}
+        Cédula: ${esc(estudiante?.cedula || '—')} · ${esc(estudiante?.carrera || '')}
       </div>
     </div>
 
@@ -227,11 +229,11 @@ export const generarReciboPagoPDF = ({ estudiante, pago, monto }) => {
       </div>
       <div class="detalle-row">
         <span class="detalle-label">Método</span>
-        <span class="detalle-valor">${pago?.metodo_pago || 'Efectivo'}</span>
+        <span class="detalle-valor">${esc(pago?.metodo_pago || 'Efectivo')}</span>
       </div>
       <div class="detalle-row">
         <span class="detalle-label">Referencia</span>
-        <span class="detalle-valor">${pago?.referencia || '—'}</span>
+        <span class="detalle-valor">${esc(pago?.referencia || '—')}</span>
       </div>
       <div class="detalle-row">
         <span class="detalle-label">Estado</span>
@@ -264,9 +266,9 @@ export const generarReporteMoraPDF = ({ estudiantes, totalDeuda }) => {
   const filas = (estudiantes || []).map((e, i) => `
     <tr>
       <td>${i + 1}</td>
-      <td>${e.nombre || '—'}</td>
-      <td>${e.cedula || '—'}</td>
-      <td>${e.carrera || '—'}</td>
+      <td>${esc(e.nombre || '—')}</td>
+      <td>${esc(e.cedula || '—')}</td>
+      <td>${esc(e.carrera || '—')}</td>
       <td class="center">${fmtMonto(e.deuda_total)}</td>
       <td class="center">${e.inscripciones_pendientes || 0}</td>
       <td class="center"><span class="badge ${e.convenio_activo ? 'badge-success' : 'badge-warning'}">${e.convenio_activo ? 'Convenio' : 'Sin convenio'}</span></td>
@@ -370,8 +372,8 @@ export const generarReporteIngresosPDF = ({ periodos, ingresosTotales, pagosComp
 
   const filas = (periodos || []).map((p) => `
     <tr>
-      <td>${p.codigo || '—'}</td>
-      <td>${p.nombre || '—'}</td>
+      <td>${esc(p.codigo || '—')}</td>
+      <td>${esc(p.nombre || '—')}</td>
       <td class="center">${p.pagos_completados || 0}</td>
       <td class="center">${p.pagos_pendientes || 0}</td>
       <td class="center">${fmtMonto(p.ingresos_totales)}</td>

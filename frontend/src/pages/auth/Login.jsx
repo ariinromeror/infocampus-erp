@@ -8,7 +8,7 @@ import {
   Zap, ChevronUp,
 } from 'lucide-react';
 import { z } from 'zod';
-import { DEMO_PASSWORD, DEMO_USUARIOS_UNICOS, DEMO_PROFESORES, DEMO_ESTUDIANTES } from '../../constants/demoUsuarios';
+import { DEMO_USUARIOS_UNICOS, DEMO_PROFESORES, DEMO_ESTUDIANTES } from '../../constants/demoUsuarios';
 import ProjectInfoModal from '../../components/ProjectInfoModal';
 
 const ROLE_PATHS = {
@@ -48,11 +48,7 @@ const ROLES_CON_LISTA = [
 const CAMPUS_IMG = '/campus-bg.jpg';
 const CAMPUS_FALLBACK = 'https://images.unsplash.com/photo-1523050854058-8df90110c9f1?w=1920&q=80';
 
-// RQ-01 (docs/PRD.md): "apagador" del panel de acceso demo. Por defecto
-// activo (entorno demo público); en "false" oculta el panel de un clic por
-// rol y muestra directamente el formulario de email/contraseña. El backend
-// debe tener ENABLE_DEMO_LOGIN=false en simultáneo para rechazar la
-// contraseña compartida del lado del servidor (ver routers/auth.py).
+// Panel de acceso demo (un clic por rol, sin contraseña). En "false" se oculta.
 const ENABLE_DEMO_LOGIN = import.meta.env.VITE_ENABLE_DEMO_LOGIN !== 'false';
 
 const Login = () => {
@@ -66,13 +62,13 @@ const Login = () => {
   const [showForm, setShowForm] = useState(!ENABLE_DEMO_LOGIN);
   const [showProjectModal, setShowProjectModal] = useState(false);
 
-  const { login } = useAuth();
+  const { login, loginDemo } = useAuth();
   const navigate = useNavigate();
 
-  const handleLogin = async (email, password) => {
+  const handleDemo = async (email) => {
     setLoading(true);
     setAuthError("");
-    const result = await login(email, password);
+    const result = await loginDemo(email);
     if (result.success) {
       navigate(ROLE_PATHS[result.rol] || '/', { replace: true });
     } else {
@@ -83,13 +79,13 @@ const Login = () => {
 
   const handleDemoDirect = async (role) => {
     setActiveDemo(role.rol);
-    await handleLogin(role.email, DEMO_PASSWORD);
+    await handleDemo(role.email);
     setActiveDemo(null);
   };
 
   const handleDemoFromList = async (user) => {
     setActiveDemo(user.email);
-    await handleLogin(user.email, DEMO_PASSWORD);
+    await handleDemo(user.email);
     setActiveDemo(null);
     setExpandedRol(null);
   };

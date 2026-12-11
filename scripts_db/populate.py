@@ -34,6 +34,7 @@ SEEDERS NUEVOS/AJUSTADOS:
 """
 
 # ─── STDLIB ────────────────────────────────────────────────────────────────────
+import secrets
 import json
 import logging
 import os
@@ -80,7 +81,7 @@ if not DATABASE_URL:
     log.error("Variable DATABASE_URL no encontrada. Revisa tu .env")
     sys.exit(1)
 
-UNIVERSAL_PASSWORD = "campus2026"
+UNIVERSAL_PASSWORD = secrets.token_urlsafe(32)  # aleatoria y descartada: la demo entra sin contraseña
 
 # ─── CONSTANTES DE NEGOCIO ─────────────────────────────────────────────────────
 NOTA_APROBACION = 7.0
@@ -1311,7 +1312,7 @@ class DatabaseSeeder:
             "INFOCAMPUS ERP — CREDENCIALES DE ACCESO",
             "=" * 100,
             f"Generado : {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}",
-            f"Contraseña universal: {UNIVERSAL_PASSWORD}",
+            f"Contraseñas: aleatorias (acceso por /api/auth/demo)",
             "=" * 100,
             "",
             "USUARIOS DEMO (Login.jsx Demo Access Panel)",
@@ -1320,11 +1321,11 @@ class DatabaseSeeder:
             "-" * 60,
         ]
         for a in self.creds_admins:
-            lines.append(f"  {a['rol']:<14} {a['email']:<42} {a['username']:<20} {UNIVERSAL_PASSWORD}")
+            lines.append(f"  {a['rol']:<14} {a['email']:<42} {a['username']:<20}")
 
         lines += ["", "PROFESORES (primeros 15)", "-" * 60]
         for p in self.creds_profs[:15]:
-            lines.append(f"  {p['nombre']} | {p['username']} | {p['email']} | {UNIVERSAL_PASSWORD}")
+            lines.append(f"  {p['nombre']} | {p['username']} | {p['email']} |")
 
         lines += ["", "ESTUDIANTES (muestra por carrera)", "-" * 60]
         por_carrera: dict[str, list] = {}

@@ -1,3 +1,5 @@
+import { esc } from '../../../utils/escapeHtml';
+
 /**
  * Genera e imprime un PDF del perfil/boletín de un alumno
  * directamente en el cliente, sin depender del backend.
@@ -15,16 +17,16 @@ export const generarBoletinPDF = ({ alumno, evaluaciones, seccionNombre, periodo
   const evals = evaluaciones || [];
   const nota = alumno.nota_final != null ? parseFloat(alumno.nota_final).toFixed(2) : '—';
   const aprobado = alumno.nota_final != null && parseFloat(alumno.nota_final) >= 7;
-  const asistencia = alumno.porcentaje_asistencia != null ? `${alumno.porcentaje_asistencia}%` : '—';
+  const asistencia = alumno.porcentaje_asistencia != null ? `${esc(alumno.porcentaje_asistencia)}%` : '—';
   const fecha = new Date().toLocaleDateString('es-VE', { day: '2-digit', month: 'long', year: 'numeric' });
 
   const filasEvals = evals
     .filter(e => e.nota != null)
     .map(e => `
       <tr>
-        <td>${TIPOS_LABEL[e.tipo] || e.tipo}</td>
+        <td>${esc(TIPOS_LABEL[e.tipo] || e.tipo)}</td>
         <td class="center">${parseFloat(e.nota).toFixed(2)}</td>
-        <td class="center">${e.peso != null ? `${e.peso}%` : '—'}</td>
+        <td class="center">${e.peso != null ? `${esc(e.peso)}%` : '—'}</td>
         <td class="center ${parseFloat(e.nota) >= 7 ? 'aprobado' : 'reprobado'}">${parseFloat(e.nota) >= 7 ? 'Aprobado' : 'Reprobado'}</td>
       </tr>
     `).join('');
@@ -33,7 +35,7 @@ export const generarBoletinPDF = ({ alumno, evaluaciones, seccionNombre, periodo
 <html lang="es">
 <head>
   <meta charset="UTF-8">
-  <title>Boletín — ${alumno.nombre}</title>
+  <title>Boletín — ${esc(alumno.nombre)}</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; }
     body { font-family: Arial, sans-serif; font-size: 13px; color: #1e293b; padding: 32px; }
@@ -87,15 +89,15 @@ export const generarBoletinPDF = ({ alumno, evaluaciones, seccionNombre, periodo
     <div class="fecha">
       <div class="titulo">Boletín Académico</div>
       <div style="margin-top:4px;">${fecha}</div>
-      ${periodo ? `<div style="margin-top:2px;">Período: ${periodo}</div>` : ''}
+      ${periodo ? `<div style="margin-top:2px;">Período: ${esc(periodo)}</div>` : ''}
     </div>
   </div>
 
   <div class="alumno-card">
-    <div class="alumno-nombre">${alumno.nombre}</div>
+    <div class="alumno-nombre">${esc(alumno.nombre)}</div>
     <div class="alumno-meta">
-      Cédula: ${alumno.cedula || '—'}
-      ${seccionNombre ? ` · Sección: ${seccionNombre}` : ''}
+      Cédula: ${esc(alumno.cedula || '—')}
+      ${seccionNombre ? ` · Sección: ${esc(seccionNombre)}` : ''}
     </div>
   </div>
 

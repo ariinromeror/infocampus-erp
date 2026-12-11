@@ -28,15 +28,14 @@ class Settings(BaseSettings):
     SENTRY_DSN: str = ""
     ENVIRONMENT: str = "development"
 
-    # Demo login (RQ-01, docs/PRD.md): "apagador" del acceso demo. Todas las
-    # cuentas sembradas por scripts_db/populate.py comparten esta contraseña
-    # (`UNIVERSAL_PASSWORD` ahí, `DEMO_PASSWORD` en el frontend) a propósito,
-    # como feature de portafolio. Si este código se reutiliza para una
-    # institución real, poner ENABLE_DEMO_LOGIN=false rechaza cualquier login
-    # que use esta contraseña compartida (aunque el hash almacenado coincida),
-    # sin afectar a cuentas reales con contraseñas propias.
-    ENABLE_DEMO_LOGIN: bool = True
-    DEMO_PASSWORD: str = "campus2026"
+    # Acceso demo de un clic (POST /api/auth/demo), sin contraseña. Apagado por defecto.
+    ENABLE_DEMO_LOGIN: bool = False
+    DEMO_TOKEN_MINUTES: int = 45
+
+    # sha256 de contraseñas que fueron públicas: ninguna cuenta puede entrar con ellas.
+    CLAVES_QUEMADAS: frozenset[str] = frozenset({
+        "4055b225f1bc15eb68e708e7acc195b22791943f43655131c70fb00f23a280dd",
+    })
 
     # App Info
     APP_NAME: str = "Info Campus ERP API"
