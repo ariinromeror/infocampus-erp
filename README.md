@@ -1,4 +1,4 @@
-<a href="https://ariinromeror-infocampus-erp.vercel.app/login"><img src="docs/img/portada.png" alt="InfoCampus, la gestión completa de un instituto: matrículas, notas, pagos y becas" width="100%"></a>
+<a href="https://ariinromeror-infocampus-erp.vercel.app/login"><img src="docs/img/portada.png" alt="InfoCampus, la gestión completa de un instituto, con la app en un móvil y su icono" width="100%"></a>
 
 <p align="center">
   <a href="https://ariinromeror-infocampus-erp.vercel.app/login"><b>Probar la demo</b></a> ·
@@ -13,6 +13,7 @@
   <img src="https://img.shields.io/badge/FastAPI-009688?logo=fastapi&logoColor=white" alt="FastAPI">
   <img src="https://img.shields.io/badge/PostgreSQL-316192?logo=postgresql&logoColor=white" alt="PostgreSQL">
   <img src="https://img.shields.io/badge/React-19-20232A?logo=react&logoColor=61DAFB" alt="React 19">
+  <img src="https://img.shields.io/badge/PWA-en_pantalla_de_inicio-5A0FC8?logo=pwa&logoColor=white" alt="PWA">
 </p>
 
 ## Un instituto, seis trabajos distintos
@@ -37,6 +38,15 @@ Abre **[la demo](https://ariinromeror-infocampus-erp.vercel.app/login)** y elige
 | **Estudiante** | Horario, notas y saldo, y pregúntale a Eva |
 
 El servidor gratuito se duerme: la primera carga puede tardar un minuto. Los datos son inventados.
+
+## Instálala en el móvil
+
+InfoCampus tiene manifiesto de PWA: se puede poner en la pantalla de inicio con su icono y abrir como una app.
+
+- **iPhone:** en Safari, Compartir y «Añadir a pantalla de inicio».
+- **Android:** en Chrome, menú y «Instalar aplicación» o «Añadir a pantalla de inicio».
+
+Todavía no funciona sin conexión.
 
 ## Así se ve
 
