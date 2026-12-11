@@ -21,7 +21,7 @@ El director quiere ver cómo va todo. El tesorero, quién debe dinero. El profes
 
 InfoCampus le da a cada uno su propia pantalla, y todas usan los mismos datos.
 
-<img src="docs/img/recorrido.gif" alt="Recorrido por InfoCampus: entrada, panel del director, estudiantes, ingresos y mora" width="100%">
+<img src="docs/img/recorrido.gif" alt="Recorrido por InfoCampus: entrada, panel del director, estudiantes, ingresos, mora e informes" width="100%">
 
 ## Pruébalo en un minuto
 
