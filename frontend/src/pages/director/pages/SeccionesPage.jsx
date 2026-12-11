@@ -9,6 +9,7 @@ import { SkeletonTable } from '../../../components/shared/Loader';
 import LibroCalificacionesModal from '../components/LibroCalificacionesModal';
 import { academicoService } from '../../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const SeccionesPage = () => {
   const { secciones, loading, error, crearSeccion, actualizarSeccion } = useSecciones();
 

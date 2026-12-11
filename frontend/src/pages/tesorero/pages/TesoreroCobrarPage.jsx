@@ -7,6 +7,7 @@ import {
 import SelectModal from '../components/SelectModal';
 import api from '../../../services/api';
 
+import { motion } from 'framer-motion';
 const fmt = n => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', maximumFractionDigits: 0 }).format(n || 0);
 
 const DebtColor = ({ monto }) => {

@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import { AlertTriangle, ShieldCheck, ChevronRight, BookOpen, Calendar } from 'lucide-react';
 
+import { motion } from 'framer-motion';
 const fmt = n => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(n || 0);
 
 const DebtPill = ({ monto }) => {

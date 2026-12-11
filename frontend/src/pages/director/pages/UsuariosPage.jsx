@@ -6,6 +6,7 @@ import {
 import useUsuarios from '../hooks/useUsuarios';
 import NotifModal from '../components/NotifModal';
 
+import { motion } from 'framer-motion';
 const ROL_COLORS = {
   director:      { bg: 'bg-indigo-50',  text: 'text-indigo-700',  dot: 'bg-indigo-500'  },
   coordinador:   { bg: 'bg-violet-50',  text: 'text-violet-700',  dot: 'bg-violet-500'  },

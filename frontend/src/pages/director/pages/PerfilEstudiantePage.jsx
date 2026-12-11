@@ -8,6 +8,7 @@ import {
 import { academicoService } from '../../../services/academicoService';
 import NotifModal from '../components/NotifModal';
 
+import { motion } from 'framer-motion';
 const Tab = ({ label, active, onClick, badge }) => (
   <button
     onClick={onClick}

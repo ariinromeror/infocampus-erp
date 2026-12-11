@@ -7,6 +7,7 @@ import StatCard from '../../components/shared/StatCard';
 import DashboardHero from '../../components/DashboardHero';
 import { motionVariants, UI } from '../../constants/uiTokens';
 
+import { motion } from 'framer-motion';
 const CHART_COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#8b5cf6', '#06b6d4'];
 
 const SecretariaDashboard = () => {

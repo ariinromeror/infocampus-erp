@@ -3,6 +3,7 @@ import { History, Search, RefreshCw, FileDown, ChevronLeft, ChevronRight } from 
 import { academicoService } from '../../../services/academicoService';
 import { SkeletonTable } from '../../../components/shared/Loader';
 
+import { motion } from 'framer-motion';
 const PER_PAGE = 20;
 
 const exportarCSV = (lista) => {

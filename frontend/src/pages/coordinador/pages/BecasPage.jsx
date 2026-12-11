@@ -3,6 +3,7 @@ import { GraduationCap, Search, Plus, CheckCircle, User, X, Save } from 'lucide-
 import api from '../../../services/api';
 import SelectModal from '../components/SelectModal';
 
+import { motion } from 'framer-motion';
 const TIPOS_BECA = [
   { value: 'académica', label: 'Académica' },
   { value: 'deportiva', label: 'Deportiva' },

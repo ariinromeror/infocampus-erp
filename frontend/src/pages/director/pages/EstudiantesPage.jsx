@@ -9,6 +9,7 @@ import EmptyState from '../../../components/shared/EmptyState';
 import { SkeletonTable } from '../../../components/shared/Loader';
 import { academicoService } from '../../../services/academicoService';
 
+import { motion } from 'framer-motion';
 const SEMESTRES = [1, 2, 3, 4, 5, 6, 7, 8];
 
 const exportarCSV = (lista) => {

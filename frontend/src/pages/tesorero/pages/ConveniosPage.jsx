@@ -9,6 +9,7 @@ import { SkeletonTable } from '../../../components/shared/Loader';
 import { generarReporteMoraPDF } from '../components/pdfUtils';
 import api from '../../../services/api';
 
+import { motion } from 'framer-motion';
 const fmtMonto = (n) => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD', minimumFractionDigits: 0 }).format(n || 0);
 
 const ConveniosPage = () => {

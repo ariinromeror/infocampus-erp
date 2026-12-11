@@ -3,6 +3,7 @@ import { FileText, Search, Download, User, BookOpen, Calendar } from 'lucide-rea
 import SelectModal from '../components/SelectModal';
 import api from '../../../services/api';
 
+import { motion } from 'framer-motion';
 const CertificadosPage = () => {
   const [loading, setLoading] = useState(true);
   const [estudiantes, setEstudiantes] = useState([]);

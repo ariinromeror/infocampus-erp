@@ -8,6 +8,7 @@ import SearchInput from '../../../components/shared/SearchInput';
 import EmptyState from '../../../components/shared/EmptyState';
 import { SkeletonTable } from '../../../components/shared/Loader';
 
+import { motion } from 'framer-motion';
 const NotasPage = () => {
   const { secciones } = useSecciones();
   const { notas, loading, fetchNotas, corregirNota, clearNotas } = useNotas();

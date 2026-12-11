@@ -20,6 +20,7 @@ import FichaEstudianteModal from '../components/FichaEstudianteModal';
 import { academicoService } from '../../../services/academicoService';
 import { motionVariants, UI } from '../../../constants/uiTokens';
 
+import { motion } from 'framer-motion';
 const COLORS = ['#6366f1', '#14b8a6', '#f59e0b', '#f43f5e', '#8b5cf6', '#06b6d4'];
 
 const Dashboard = () => {

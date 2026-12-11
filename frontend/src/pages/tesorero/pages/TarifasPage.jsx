@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Settings, DollarSign, CreditCard, Save, AlertCircle, CheckCircle } from 'lucide-react';
 import api from '../../../services/api';
 
+import { motion } from 'framer-motion';
 const TarifasPage = () => {
   const [loading, setLoading] = useState(true);
   const [carreras, setCarreras] = useState([]);

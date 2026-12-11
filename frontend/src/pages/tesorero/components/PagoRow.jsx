@@ -1,5 +1,6 @@
 import { CheckCircle2, Clock, CreditCard, Banknote, ArrowLeftRight, Building2 } from 'lucide-react';
 
+import { motion } from 'framer-motion';
 const fmt = n => new Intl.NumberFormat('es-EC', { style: 'currency', currency: 'USD' }).format(n || 0);
 const fmtFecha = f => f
   ? new Date(f).toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' })

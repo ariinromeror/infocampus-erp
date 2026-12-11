@@ -14,6 +14,7 @@ import StatCard from '../../components/shared/StatCard';
 import DashboardHero from '../../components/DashboardHero';
 import { motionVariants, UI } from '../../constants/uiTokens';
 
+import { motion } from 'framer-motion';
 const fmt = n => new Intl.NumberFormat('es-EC', {
   style: 'currency', currency: 'USD', maximumFractionDigits: 0,
 }).format(n || 0);
